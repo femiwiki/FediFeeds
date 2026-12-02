@@ -30,8 +30,11 @@ class Hooks implements ParserFirstCallInitHook {
 	/** The page property holding the heading level of the items of the page's section feed */
 	public const SECTION_UNIT_PROPERTY = 'fedifeeds-section-unit';
 
-	/** The page property holding the hashtags of the page's notes, without "#", one per line */
+	/** The page property with the hashtags, one per line, in renderings cached before TAGS_DATA */
 	public const TAGS_PROPERTY = 'fedifeeds-tags';
+
+	/** The extension data the hashtags are appended to, so Parsoid keeps every call's */
+	public const TAGS_DATA = 'fedifeeds-tags';
 
 	/** The heading level of a section feed's items when the page sets none */
 	public const DEFAULT_SECTION_UNIT = 2;
@@ -44,41 +47,44 @@ class Hooks implements ParserFirstCallInitHook {
 	}
 
 	/**
-	 * Adds the hashtags to those of the page's notes, kept as a page property, and outputs
-	 * nothing. A tag that Mastodon would not read as one, such as one with a space, is left out,
-	 * and so is one that differs from an earlier one only in case.
+	 * Adds the hashtags to those of the page's notes and outputs nothing. A tag that Mastodon
+	 * would not read as one, such as one with a space, is left out.
 	 *
 	 * @param Parser $parser
 	 * @param string ...$tags With or without "#"
 	 * @return string
 	 */
 	public static function renderTags( Parser $parser, string ...$tags ): string {
-		$output = $parser->getOutput();
-		$kept = self::getTags( $output );
 		foreach ( $tags as $tag ) {
 			$tag = ltrim( trim( Sanitizer::stripAllTags( $parser->killMarkers(
 				$parser->recursiveTagParseFully( $tag ) ) ) ), '#' );
 			// Letters, digits and underscores, with at least one letter, as Mastodon's hashtags are
-			if ( preg_match( '/^[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*$/uD', $tag )
-				&& !in_array( mb_strtolower( $tag ), array_map( 'mb_strtolower', $kept ), true )
-			) {
-				$kept[] = $tag;
+			if ( preg_match( '/^[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*$/uD', $tag ) ) {
+				$parser->getOutput()->appendExtensionData( self::TAGS_DATA, $tag );
 			}
-		}
-		if ( $kept ) {
-			$output->setUnsortedPageProperty( self::TAGS_PROPERTY, implode( "\n", $kept ) );
 		}
 		return '';
 	}
 
 	/**
-	 * The hashtags a rendering set with {{FEDIFEEDSTAGS:}}, without "#"
+	 * The hashtags a rendering set with {{FEDIFEEDSTAGS:}}, without "#", leaving out one that
+	 * differs from an earlier one only in case
 	 *
 	 * @return string[]
 	 */
 	public static function getTags( ParserOutput $output ): array {
-		$tags = (string)$output->getPageProperty( self::TAGS_PROPERTY );
-		return $tags === '' ? [] : explode( "\n", $tags );
+		$data = $output->getExtensionData( self::TAGS_DATA );
+		if ( is_array( $data ) ) {
+			$tags = array_map( 'strval', array_keys( $data ) );
+		} else {
+			$property = (string)$output->getPageProperty( self::TAGS_PROPERTY );
+			$tags = $property === '' ? [] : explode( "\n", $property );
+		}
+		$kept = [];
+		foreach ( $tags as $tag ) {
+			$kept[mb_strtolower( $tag )] ??= $tag;
+		}
+		return array_values( $kept );
 	}
 
 	/**
