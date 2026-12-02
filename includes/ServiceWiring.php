@@ -65,7 +65,7 @@ return [
 		return new RemoteActors( $services->getConnectionProvider() );
 	},
 	'FediFeeds.RemoteKeys' => static function ( MediaWikiServices $services ): RemoteKeys {
-		return new RemoteKeys( $services->getService( 'FediFeeds.SignedFetch' ), $services->getMainWANObjectCache() );
+		return new RemoteKeys( $services->getService( 'FediFeeds.SignedFetch' ), $services->getWANObjectCache() );
 	},
 	'FediFeeds.SignedFetch' => static function ( MediaWikiServices $services ): SignedFetch {
 		$actors = new Actors( $services->getMainConfig(), $services->getTitleFormatter(),
