@@ -103,7 +103,7 @@ class TranslationsTest extends MediaWikiIntegrationTestCase {
 			$this->getTestSysop()->getUser()
 		);
 		// As a later request would, which does not keep the list of translatable pages
-		$this->getServiceContainer()->getMainWANObjectCache()->clearProcessCache();
+		$this->getServiceContainer()->getWANObjectCache()->clearProcessCache();
 		$this->runTranslateJobs();
 	}
 
