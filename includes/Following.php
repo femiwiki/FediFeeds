@@ -6,6 +6,7 @@ use Femiwiki\WebFinger\Account;
 use Femiwiki\WebFinger\Jrd;
 use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
 use MediaWiki\Http\HttpRequestFactory;
+use MediaWiki\JobQueue\JobFactory;
 use RuntimeException;
 use Wikimedia\Rdbms\IConnectionProvider;
 
@@ -24,6 +25,7 @@ class Following {
 	 * @param HttpRequestFactory $httpRequestFactory
 	 * @param RemoteKeys $remoteKeys
 	 * @param Actors $actors
+	 * @param JobFactory $jobFactory
 	 * @param string[] $autoFollow Accounts each feed follows once it has an item, as user@host
 	 *  or as actor ids
 	 */
@@ -32,6 +34,7 @@ class Following {
 		private readonly HttpRequestFactory $httpRequestFactory,
 		private readonly RemoteKeys $remoteKeys,
 		private readonly Actors $actors,
+		private readonly JobFactory $jobFactory,
 		public readonly array $autoFollow = [],
 	) {
 	}
@@ -77,7 +80,7 @@ class Following {
 			'actor' => $actorId,
 			'object' => $target,
 		];
-		$job = new DeliveryJob( [
+		$job = $this->jobFactory->newJob( DeliveryJob::TYPE, [
 			'inbox' => $inbox,
 			'keyId' => "$actorId#main-key",
 			'activity' => [ '@context' => 'https://www.w3.org/ns/activitystreams' ] + $follow,

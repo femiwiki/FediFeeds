@@ -40,7 +40,7 @@ class DeliveryJobTest extends MediaWikiIntegrationTestCase {
 		);
 		$this->setService( 'HttpRequestFactory', $factory );
 
-		$job = new DeliveryJob( [
+		$job = $this->getServiceContainer()->getJobFactory()->newJob( DeliveryJob::TYPE, [
 			'inbox' => self::INBOX,
 			'keyId' => self::KEY_ID,
 			'activity' => [ 'type' => 'Accept', 'actor' => 'https://fedi.example.org/actors/category_1' ],

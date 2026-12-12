@@ -31,6 +31,7 @@ return [
 			$services->getHttpRequestFactory(),
 			$services->getService( 'FediFeeds.RemoteKeys' ),
 			$services->getService( 'FediFeeds.Notes' )->actors,
+			$services->getJobFactory(),
 			(array)$services->getMainConfig()->get( 'FediFeedsAutoFollow' ),
 		);
 	},

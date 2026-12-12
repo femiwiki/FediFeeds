@@ -156,7 +156,7 @@ class InboxHandler extends Handler {
 			// else a job reads it, so the request waits on no other server
 			$document = $this->remoteKeys->getFetchedDocument( $actor );
 			if ( !$this->remoteActors->update( $actor, $document ) ) {
-				$this->jobQueueGroup->lazyPush( new FetchActorJob( [ 'actor' => $actor ] ) );
+				$this->jobQueueGroup->lazyPush( FetchActorJob::newSpec( [ 'actor' => $actor ] ) );
 			}
 		}
 	}
@@ -209,7 +209,7 @@ class InboxHandler extends Handler {
 		$this->followers->add( $feed, $actor, $inbox );
 
 		$actorId = $this->notes->actors->getActorId( $feed->getHandle() );
-		$this->jobQueueGroup->lazyPush( new DeliveryJob( [
+		$this->jobQueueGroup->lazyPush( DeliveryJob::newSpec( [
 			'inbox' => $inbox,
 			'keyId' => "$actorId#main-key",
 			'activity' => [
@@ -270,7 +270,7 @@ class InboxHandler extends Handler {
 			$answer['id'] = "$actorId#rejects/quote_requests/" . sha1( $request );
 			$answer['type'] = 'Reject';
 		}
-		$this->jobQueueGroup->lazyPush( new DeliveryJob( [
+		$this->jobQueueGroup->lazyPush( DeliveryJob::newSpec( [
 			'inbox' => $inbox,
 			'keyId' => "$actorId#main-key",
 			'activity' => $answer,
@@ -309,7 +309,7 @@ class InboxHandler extends Handler {
 		if ( $keyId !== null && str_starts_with( $keyId, $actor ) ) {
 			$params['keyId'] = $keyId;
 		}
-		$this->jobQueueGroup->lazyPush( new PurgeActorJob( $params ) );
+		$this->jobQueueGroup->lazyPush( PurgeActorJob::newSpec( $params ) );
 		return $this->accepted();
 	}
 
