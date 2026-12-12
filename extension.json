@@ -23,7 +23,8 @@
 	},
 	"HookHandlers": {
 		"main": {
-			"class": "MediaWiki\\Extension\\FediFeeds\\Hooks"
+			"class": "MediaWiki\\Extension\\FediFeeds\\Hooks",
+			"services": ["LanguageNameUtils"]
 		},
 		"delivery": {
 			"class": "MediaWiki\\Extension\\FediFeeds\\DeliveryHooks",
