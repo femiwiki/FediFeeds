@@ -1,19 +1,20 @@
 <!--T:title @4d0076e6-->
 액티비티
 
-<!--T:1 @3b041050-->
+<!--T:1 @2c1e0f9a-->
 == 보내는 것 ==
-* 항목이 생기면 <code>Note</code>를 담은 <code>Create</code>
+* 항목이 생기면 <code>Note</code><ref>노트(<code>Note</code>)는 짧은 글을 나타내는 액티비티펍 객체입니다. 마스토돈에서는 게시물 하나로 보입니다.</ref>를 담은 <code>Create</code><ref>액티비티펍 서버끼리는 액티비티를 보내 서로 알립니다. <code>Create</code>는 새로 올리기, <code>Update</code>는 고치기, <code>Delete</code>는 지우기, <code>Follow</code>는 팔로하기, <code>Accept</code>와 <code>Reject</code>는 요청에 대한 수락과 거절, <code>Like</code>는 좋아요, <code>Announce</code>는 공유(부스트), <code>Undo</code>는 앞서 보낸 것의 취소입니다. [<tvar name="u">https://www.w3.org/TR/activitystreams-vocabulary/#activity-types</tvar> Activity Types]를 보세요.</ref>
 * <code>Create</code>로 보낸 항목이 바뀌면 <code>Update</code>
 * <code>Create</code>로 보낸 항목이 없어지면 <code>Delete</code>. 문서가 삭제되거나 문단이 지워진 경우 등
 * 보낸 적 없는 항목에는 아무것도 보내지 않습니다.
 * <code>QuoteRequest</code>에 답하는 <code>Accept</code>. <code>result</code>는 <code>QuoteAuthorization</code>
+* 피드에 항목이 생기면 <code>$wgFediFeedsAutoFollow</code>에 있는 계정마다 피드별로 한 번 보내는 <code>Follow</code>. 피드를 팔로하는 사람이 있든 없든 보냅니다. <code>fedifeeds_following</code> 테이블에 기록하며, 그 계정이 피드 팔로를 그만두어도 다시 보내지 않습니다. 이 밖에 피드는 아무것도 팔로하지 않습니다. 자기를 팔로하는 계정을 이어 주는 브리지를 위한 것으로, 이를테면 Bridgy Fed는 <code>@bsky.brid.gy@bsky.brid.gy</code>를 팔로한 계정을 블루스카이에 이어 줍니다.
 
 <!--T:2 @5266d184-->
 <code>Note</code>에는 글을 평범한 HTML로 넣고 항목 링크를 붙입니다. 위키텍스트는 넣지 않습니다. <code>category</code>에서 글은 문서의 첫 단락입니다. <code>section</code>에서는 문단 자체입니다. 제목은 흔히 시각뿐이라 알려 주는 게 적기 때문입니다.
 
-<!--T:3 @69c424c5-->
-팔로어가 없는 피드는 아무것도 보내지 않습니다. 서버에 <code>sharedInbox</code>가 있으면 그리로 보내므로, 팔로어가 많은 서버라도 요청은 한 번만 받습니다.
+<!--T:3 @72298abe-->
+팔로어가 없는 피드는 아무것도 보내지 않습니다. 서버에 <code>sharedInbox</code><ref><code>sharedInbox</code>는 서버 전체가 함께 쓰는 inbox입니다. 그래서 한 서버의 여러 사용자가 같은 피드를 팔로해도 한 번만 배달하면 됩니다.</ref>가 있으면 그리로 보내므로, 팔로어가 많은 서버라도 요청은 한 번만 받습니다.
 
 <!--T:6 @a0a0ab5a-->
 == 노트 ==
@@ -45,10 +46,11 @@
 == Outbox ==
 outbox는 최근 항목 20개의 <code>Create</code> 액티비티를 최근 것부터 담은 <code>OrderedCollection</code>입니다. 항목은 생길 때 기록하며, 피드에 팔로어가 없어도 기록합니다. 순서는 그 시각을 따릅니다.
 
-<!--T:4 @88e8d94c-->
+<!--T:4 @f5992239-->
 == 받는 것 ==
 * <code>Follow</code>는 받아서 그 피드에 저장합니다. <code>Follow</code>의 <code>Undo</code>가 오면 지웁니다.
 * 우리 노트에 온 좋아요(<code>Like</code>)와 공유(<code>Announce</code>)는 그 항목에 저장하며, 액터와 항목과 종류마다 하나만 셉니다. <code>content</code>가 있는 <code>Like</code>와 <code>EmojiReact</code>도 좋아요로 셉니다. 그 <code>Undo</code>가 오면 지웁니다. 다른 대상에 온 것은 받고 버립니다.
+* 피드가 보낸 <code>Follow</code>에 대한 <code>Accept</code>와 <code>Reject</code>는 받고 버립니다. 피드가 무엇을 팔로하는지는 저장하지 않기 때문입니다.
 * 답글, 곧 <code>inReplyTo</code>가 우리 노트인 <code>Create</code>는 받고 버립니다.
 * 우리 노트에 대한 <code>QuoteRequest</code>는 허가합니다. 그 <code>Undo</code>나 인용하는 글의 <code>Delete</code>가 오면 허가를 지웁니다.
 * 아무것도 팔로하거나 인용하거나 좋아요나 공유를 하지 않은 액터의 <code>Delete</code>는 서명을 확인하기 전에 버립니다.
@@ -87,3 +89,6 @@ outbox는 최근 항목 20개의 <code>Create</code> 액티비티를 최근 것�
 
 <!--T:11 @0533236d-->
 위키의 키 쌍은 처음 필요할 때 만들어 데이터베이스에 저장하므로, 따로 지켜야 할 비밀값이 없습니다. 모든 액터가 게시하는 공개 키는 저장한 비공개 키에서 만들어 냅니다.
+
+<!--T:21 @4489f8ab-->
+== 용어 설명 ==
