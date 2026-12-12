@@ -3,7 +3,7 @@
 namespace MediaWiki\Extension\FediFeeds;
 
 use MediaWiki\Hook\ParserFirstCallInitHook;
-use MediaWiki\MediaWikiServices;
+use MediaWiki\Languages\LanguageNameUtils;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Parser\Sanitizer;
@@ -39,10 +39,15 @@ class Hooks implements ParserFirstCallInitHook {
 	/** The heading level of a section feed's items when the page sets none */
 	public const DEFAULT_SECTION_UNIT = 2;
 
+	public function __construct(
+		private readonly LanguageNameUtils $languageNameUtils
+	) {
+	}
+
 	/** @inheritDoc */
 	public function onParserFirstCallInit( $parser ) {
 		// Written {{FEDIFEEDSNAME:...}} like {{DISPLAYTITLE:...}}, without a hash
-		$parser->setFunctionHook( 'fedifeedsname', [ self::class, 'renderName' ], Parser::SFH_NO_HASH );
+		$parser->setFunctionHook( 'fedifeedsname', [ $this, 'renderName' ], Parser::SFH_NO_HASH );
 		$parser->setFunctionHook( 'fedifeedstags', [ self::class, 'renderTags' ], Parser::SFH_NO_HASH );
 	}
 
@@ -98,7 +103,7 @@ class Hooks implements ParserFirstCallInitHook {
 	 *  lang=<language code>, which makes the name that of the kind's feeds in the language only
 	 * @return string
 	 */
-	public static function renderName( Parser $parser, string $name = '', string ...$args ): string {
+	public function renderName( Parser $parser, string $name = '', string ...$args ): string {
 		// Parsed first so wikitext such as '''bold''' or [[links]] leaves its text, not its markup
 		$name = trim( Sanitizer::stripAllTags( $parser->killMarkers( $parser->recursiveTagParseFully( $name ) ) ) );
 		$kind = '';
@@ -124,7 +129,7 @@ class Hooks implements ParserFirstCallInitHook {
 		$suffix = $kind === '' ? '' : '-' . $kind;
 		if ( $language !== null ) {
 			// A language's name only; the icon and the unit stay those of every language
-			if ( MediaWikiServices::getInstance()->getLanguageNameUtils()->isValidCode( $language ) ) {
+			if ( $this->languageNameUtils->isValidCode( $language ) ) {
 				$output->setUnsortedPageProperty( self::NAME_PROPERTY . $suffix . '@' . $language, $name );
 			}
 			return '';
