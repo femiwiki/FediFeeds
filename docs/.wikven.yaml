@@ -1,5 +1,6 @@
 ---
 extensions:
+  - Cite
   - Scribunto
   - SyntaxHighlight_GeSHi
   - TemplateStyles

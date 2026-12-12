@@ -2,15 +2,12 @@
 쓰임새
 
 <!--T:1 @ef167207-->
-피드로 받아 보기 좋은 위키 문서로 두 가지를 들 수 있습니다.
+FediFeeds는 아래 두 가지 경우를 생각하고 만들었습니다.
 
 <!--T:2 @56ef6ce6-->
 == 블로그 ==
-분류 하나를 블로그로 쓰는 위키가 있습니다. 글 하나하나가 그 분류에 든 문서입니다. 그 분류에 새 문서가 생기면 연합우주에 새 글이 올라갑니다. [[<tvar name="1">Special:MyLanguage/Feed kinds#category</tvar>|<code>category</code>]] 종류입니다.
+블로그 글을 분류 하나에 모아 둔다면, 그 분류에 문서가 새로 생길 때마다 연합우주에 새 글이 올라갑니다. 피드 종류는 [[<tvar name="1">Special:MyLanguage/Feed kinds#category</tvar>|<code>category</code>]]입니다.
 
 <!--T:3 @16d3532a-->
 == 업데이트 소식 ==
-업데이트 소식 문서를 두고 새 버전을 낼 때마다 문단을 하나씩 붙이는 위키도 있습니다. 새 문단이 생기면 연합우주에 새 글이 올라갑니다. [[<tvar name="1">Special:MyLanguage/Feed kinds#section</tvar>|<code>section</code>]] 종류입니다.
-
-<!--T:4 @7b89dfdf-->
-이런 문단은 봇이 쓰는 경우가 많아서, 이 종류의 피드는 봇 편집도 셉니다.
+업데이트할 때마다 소식 문서에 문단을 하나씩 덧붙인다면, 문단이 새로 생길 때마다 연합우주에 새 글이 올라갑니다. 피드 종류는 [[<tvar name="1">Special:MyLanguage/Feed kinds#section</tvar>|<code>section</code>]]입니다.
