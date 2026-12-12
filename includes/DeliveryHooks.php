@@ -230,7 +230,8 @@ class DeliveryHooks implements PageSaveCompleteHook {
 			: $this->notes->getUpdate( $feed, $item, $updatedIn ) );
 		$jobs = [];
 		foreach ( $inboxes as $inbox ) {
-			$jobs[] = new DeliveryJob( [ 'inbox' => $inbox, 'keyId' => "$actorId#main-key", 'activity' => $activity ] );
+			$jobs[] = DeliveryJob::newSpec(
+				[ 'inbox' => $inbox, 'keyId' => "$actorId#main-key", 'activity' => $activity ] );
 		}
 		$this->jobQueueGroup->lazyPush( $jobs );
 	}
@@ -244,7 +245,7 @@ class DeliveryHooks implements PageSaveCompleteHook {
 		$jobs = [];
 		foreach ( $this->following->autoFollow as $account ) {
 			if ( !$this->following->has( $handle, $account ) ) {
-				$jobs[] = new FollowJob( [ 'feed' => $handle, 'account' => $account ] );
+				$jobs[] = FollowJob::newSpec( [ 'feed' => $handle, 'account' => $account ] );
 			}
 		}
 		if ( $jobs ) {

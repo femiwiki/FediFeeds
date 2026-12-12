@@ -102,20 +102,25 @@ class FollowingTest extends MediaWikiIntegrationTestCase {
 	public function testJobSendsAFollowOnce() {
 		$handle = $this->getHandle();
 		$this->respond( self::actorResponse(), new Response( 202 ) );
-		$job = new FollowJob( [ 'feed' => $handle, 'account' => self::REMOTE ] );
+		$job = $this->getServiceContainer()->getJobFactory()
+			->newJob( FollowJob::TYPE, [ 'feed' => $handle, 'account' => self::REMOTE ] );
 		$this->assertTrue( $job->run() );
 		$this->assertCount( 2, $this->history );
 		$this->assertTrue( $this->getFollowing()->has( $handle, self::REMOTE ) );
 
 		// Recorded, it fetches and sends nothing
-		$this->assertTrue( ( new FollowJob( [ 'feed' => $handle, 'account' => self::REMOTE ] ) )->run() );
+		$job = $this->getServiceContainer()->getJobFactory()
+			->newJob( FollowJob::TYPE, [ 'feed' => $handle, 'account' => self::REMOTE ] );
+		$this->assertTrue( $job->run() );
 		$this->assertCount( 2, $this->history );
 	}
 
 	public function testJobRetriesARefusedFollow() {
 		$handle = $this->getHandle();
 		$this->respond( self::actorResponse(), new Response( 401 ) );
-		$this->assertFalse( ( new FollowJob( [ 'feed' => $handle, 'account' => self::REMOTE ] ) )->run() );
+		$job = $this->getServiceContainer()->getJobFactory()
+			->newJob( FollowJob::TYPE, [ 'feed' => $handle, 'account' => self::REMOTE ] );
+		$this->assertFalse( $job->run() );
 		$this->assertFalse( $this->getFollowing()->has( $handle, self::REMOTE ) );
 	}
 }

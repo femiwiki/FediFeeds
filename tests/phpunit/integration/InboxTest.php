@@ -337,7 +337,8 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 		$followers->add( $feed, self::REMOTE, self::SHARED_INBOX );
 		$followers->add( $other, self::REMOTE, self::SHARED_INBOX );
 		$followers->add( $feed, 'https://remote.example/users/b', self::SHARED_INBOX );
-		$job = new PurgeActorJob( [ 'actor' => self::REMOTE, 'check' => false ] );
+		$job = $this->getServiceContainer()->getJobFactory()
+			->newJob( PurgeActorJob::TYPE, [ 'actor' => self::REMOTE, 'check' => false ] );
 		$this->assertTrue( $job->run() );
 		$this->assertSame( 1, $followers->count( $feed ) );
 		$this->assertSame( 0, $followers->count( $other ) );

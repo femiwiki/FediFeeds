@@ -81,10 +81,26 @@
 		"remoteExtPath": "FediFeeds/resources"
 	},
 	"JobClasses": {
-		"fedifeedsDeliver": "MediaWiki\\Extension\\FediFeeds\\DeliveryJob",
-		"fedifeedsFollow": "MediaWiki\\Extension\\FediFeeds\\FollowJob",
-		"fedifeedsFetchActor": "MediaWiki\\Extension\\FediFeeds\\FetchActorJob",
-		"fedifeedsPurgeActor": "MediaWiki\\Extension\\FediFeeds\\PurgeActorJob"
+		"fedifeedsDeliver": {
+			"class": "MediaWiki\\Extension\\FediFeeds\\DeliveryJob",
+			"services": ["FediFeeds.LocalKeyStore", "HttpRequestFactory"],
+			"needsPage": false
+		},
+		"fedifeedsFollow": {
+			"class": "MediaWiki\\Extension\\FediFeeds\\FollowJob",
+			"services": ["FediFeeds.Following"],
+			"needsPage": false
+		},
+		"fedifeedsFetchActor": {
+			"class": "MediaWiki\\Extension\\FediFeeds\\FetchActorJob",
+			"services": ["FediFeeds.Reactions", "FediFeeds.RemoteActors", "FediFeeds.RemoteKeys"],
+			"needsPage": false
+		},
+		"fedifeedsPurgeActor": {
+			"class": "MediaWiki\\Extension\\FediFeeds\\PurgeActorJob",
+			"services": ["FediFeeds.SignedFetch", "FediFeeds.Followers", "FediFeeds.Quotes", "FediFeeds.Reactions", "FediFeeds.RemoteActors", "FediFeeds.RemoteKeys"],
+			"needsPage": false
+		}
 	},
 	"ServiceWiringFiles": ["includes/ServiceWiring.php"],
 	"load_composer_autoloader": true,
