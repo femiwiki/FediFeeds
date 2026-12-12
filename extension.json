@@ -94,12 +94,23 @@
 		},
 		"fedifeedsFetchActor": {
 			"class": "MediaWiki\\Extension\\FediFeeds\\FetchActorJob",
-			"services": ["FediFeeds.Reactions", "FediFeeds.RemoteActors", "FediFeeds.RemoteKeys"],
+			"services": [
+				"FediFeeds.Reactions",
+				"FediFeeds.RemoteActors",
+				"FediFeeds.RemoteKeys"
+			],
 			"needsPage": false
 		},
 		"fedifeedsPurgeActor": {
 			"class": "MediaWiki\\Extension\\FediFeeds\\PurgeActorJob",
-			"services": ["FediFeeds.SignedFetch", "FediFeeds.Followers", "FediFeeds.Quotes", "FediFeeds.Reactions", "FediFeeds.RemoteActors", "FediFeeds.RemoteKeys"],
+			"services": [
+				"FediFeeds.SignedFetch",
+				"FediFeeds.Followers",
+				"FediFeeds.Quotes",
+				"FediFeeds.Reactions",
+				"FediFeeds.RemoteActors",
+				"FediFeeds.RemoteKeys"
+			],
 			"needsPage": false
 		}
 	},
