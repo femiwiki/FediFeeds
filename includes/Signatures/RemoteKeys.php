@@ -17,6 +17,9 @@ class RemoteKeys {
 	/** @var array<string,mixed> Documents fetched during this request, by URL */
 	private array $fetched = [];
 
+	/** Whether the last getKey() fetched the key rather than read it from the cache */
+	private bool $keyFetched = false;
+
 	public function __construct(
 		private readonly SignedFetch $signedFetch,
 		private readonly WANObjectCache $cache,
@@ -44,13 +47,33 @@ class RemoteKeys {
 		if ( $string === null ) {
 			return null;
 		}
-		foreach ( [ false, true ] as $fresh ) {
-			$key = $this->getKey( $parsed->keyId, $fresh );
-			if ( $key && Cavage::verify( $string, $parsed->signature, $key['pem'] ) ) {
-				return $key['owner'];
-			}
+		$key = $this->getKey( $parsed->keyId );
+		if ( $key && Cavage::verify( $string, $parsed->signature, $key['pem'] ) ) {
+			return $key['owner'];
+		}
+		// A key read from the cache may be one the remote has since replaced, so it is fetched
+		// again, but not when it was fetched just now, nor more than once a while for one key
+		if ( !$key || $this->keyFetched || !$this->mayRefresh( $parsed->keyId ) ) {
+			return null;
+		}
+		$key = $this->getKey( $parsed->keyId, true );
+		if ( $key && Cavage::verify( $string, $parsed->signature, $key['pem'] ) ) {
+			return $key['owner'];
 		}
 		return null;
+	}
+
+	/**
+	 * Whether a key may be fetched again in place of the cached one, which is allowed once per
+	 * MISS_TTL, so bad signatures with the key id do not make a fetch each.
+	 */
+	private function mayRefresh( string $keyId ): bool {
+		$cacheKey = $this->cache->makeGlobalKey( 'fedifeeds-remote-key-refresh', sha1( $keyId ) );
+		if ( $this->cache->get( $cacheKey ) ) {
+			return false;
+		}
+		$this->cache->set( $cacheKey, 1, self::MISS_TTL );
+		return true;
 	}
 
 	/**
@@ -60,12 +83,14 @@ class RemoteKeys {
 	 */
 	public function getKey( string $keyId, bool $fresh = false ): ?array {
 		$cacheKey = $this->makeCacheKey( $keyId );
+		$this->keyFetched = false;
 		if ( $fresh ) {
 			$this->cache->delete( $cacheKey );
 		}
 		$key = $this->cache->getWithSetCallback( $cacheKey, WANObjectCache::TTL_DAY,
 			function ( $old, &$ttl ) use ( $keyId ) {
-				$key = self::findKey( $this->fetchDocument( $keyId ), $keyId );
+				$this->keyFetched = true;
+				$key = $this->findOwnedKey( $keyId );
 				if ( !$key ) {
 					$ttl = self::MISS_TTL;
 				}
@@ -74,6 +99,49 @@ class RemoteKeys {
 			}
 		);
 		return is_array( $key ) ? $key : null;
+	}
+
+	/**
+	 * The key with that id, fetched, when its owner is confirmed: the key came from the owner's
+	 * own document, or else the owner, on the same host as the key, lists the same key.
+	 *
+	 * @param string $keyId
+	 * @return array{pem: string, owner: string}|null
+	 */
+	private function findOwnedKey( string $keyId ): ?array {
+		$url = explode( '#', $keyId, 2 )[0];
+		$document = $this->fetchDocument( $keyId );
+		$key = self::findKey( $document, $keyId );
+		if ( !$key ) {
+			return null;
+		}
+		$owner = $key['owner'];
+		if ( $owner === $url ) {
+			return is_array( $document ) && ( $document['id'] ?? null ) === $owner ? $key : null;
+		}
+		if ( !self::isSameOrigin( $url, $owner ) ) {
+			return null;
+		}
+		$actor = $this->fetchDocument( $owner );
+		if ( !is_array( $actor ) || ( $actor['id'] ?? null ) !== $owner || !isset( $actor['publicKey'] ) ) {
+			return null;
+		}
+		return self::findKey( $actor, $keyId ) === $key ? $key : null;
+	}
+
+	/**
+	 * Whether two https URLs have the same scheme, host and port.
+	 */
+	private static function isSameOrigin( string $a, string $b ): bool {
+		$origin = static function ( string $url ): ?string {
+			$parts = parse_url( $url );
+			if ( !is_array( $parts ) || ( $parts['scheme'] ?? null ) !== 'https' || !isset( $parts['host'] ) ) {
+				return null;
+			}
+			return strtolower( $parts['host'] ) . ':' . ( $parts['port'] ?? 443 );
+		};
+		$originA = $origin( $a );
+		return $originA !== null && $originA === $origin( $b );
 	}
 
 	/**
