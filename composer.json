@@ -19,8 +19,8 @@
 		}
 	],
 	"require": {
-		"femiwiki/activitypub-keys": "dev-claude/project-thread-1f493h as 1.0.0",
-		"femiwiki/http-signatures": "1.1.0",
+		"femiwiki/activitypub-keys": "1.0.0",
+		"femiwiki/http-signatures": "2.0.0",
 		"femiwiki/webfinger": "1.0.0"
 	},
 	"require-dev": {
