@@ -2,9 +2,9 @@
 
 namespace MediaWiki\Extension\FediFeeds;
 
+use Femiwiki\ActivityPubKeys\DocumentFetcher;
+use Femiwiki\ActivityPubKeys\RemoteKeys;
 use MediaWiki\Extension\FediFeeds\Signatures\GoneActors;
-use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
-use MediaWiki\Extension\FediFeeds\Signatures\SignedFetch;
 use MediaWiki\JobQueue\Job;
 use MediaWiki\JobQueue\JobSpecification;
 
@@ -23,7 +23,7 @@ class PurgeActorJob extends Job {
 	 */
 	public function __construct(
 		array $params,
-		private readonly SignedFetch $signedFetch,
+		private readonly DocumentFetcher $documentFetcher,
 		private readonly Followers $followers,
 		private readonly Quotes $quotes,
 		private readonly Reactions $reactions,
@@ -43,7 +43,7 @@ class PurgeActorJob extends Job {
 
 	public function run(): bool {
 		$actor = (string)$this->params['actor'];
-		if ( ( $this->params['check'] ?? true ) && !GoneActors::isGone( $this->signedFetch, $actor ) ) {
+		if ( ( $this->params['check'] ?? true ) && !GoneActors::isGone( $this->documentFetcher, $actor ) ) {
 			return true;
 		}
 		$this->followers->removeActor( $actor );

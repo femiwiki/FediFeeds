@@ -2,6 +2,8 @@
 
 namespace MediaWiki\Extension\FediFeeds\Rest;
 
+use Femiwiki\ActivityPubKeys\DocumentFetcher;
+use Femiwiki\ActivityPubKeys\Verifier;
 use Femiwiki\HttpSignatures\Signature;
 use MediaWiki\Extension\FediFeeds\Actors;
 use MediaWiki\Extension\FediFeeds\DeliveryJob;
@@ -14,7 +16,6 @@ use MediaWiki\Extension\FediFeeds\PurgeActorJob;
 use MediaWiki\Extension\FediFeeds\Quotes;
 use MediaWiki\Extension\FediFeeds\Reactions;
 use MediaWiki\Extension\FediFeeds\RemoteActors;
-use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
 use MediaWiki\JobQueue\JobQueueGroup;
 use MediaWiki\Rest\Handler;
 use MediaWiki\Rest\RequestInterface;
@@ -30,7 +31,8 @@ class InboxHandler extends Handler {
 	public function __construct(
 		private readonly Notes $notes,
 		private readonly FeedLookup $feedLookup,
-		private readonly RemoteKeys $remoteKeys,
+		private readonly Verifier $verifier,
+		private readonly DocumentFetcher $documentFetcher,
 		private readonly Followers $followers,
 		private readonly Quotes $quotes,
 		private readonly JobQueueGroup $jobQueueGroup,
@@ -63,7 +65,7 @@ class InboxHandler extends Handler {
 		foreach ( $request->getHeaders() as $name => $values ) {
 			$headers[strtolower( (string)$name )] = implode( ', ', $values );
 		}
-		$verified = $this->remoteKeys->verify( 'POST', $this->getSignedTarget(), $headers, $body ) === $actor;
+		$verified = $this->verifier->verify( 'POST', $this->getSignedTarget(), $headers, $body ) === $actor;
 		if ( $activity['type'] === 'Delete' && self::getId( $activity['object'] ?? null ) === $actor ) {
 			// An account that deleted itself no longer serves its key, so a signature that does
 			// not verify is left to the job, which purges the actor once it is seen gone
@@ -154,7 +156,7 @@ class InboxHandler extends Handler {
 		if ( $this->remoteActors->isStale( $actor ) ) {
 			// The actor document the signature's key came from, if it was fetched just now, or
 			// else a job reads it, so the request waits on no other server
-			$document = $this->remoteKeys->getFetchedDocument( $actor );
+			$document = $this->documentFetcher->getFetched( $actor );
 			if ( !$this->remoteActors->update( $actor, $document ) ) {
 				$this->jobQueueGroup->lazyPush( FetchActorJob::newSpec( [ 'actor' => $actor ] ) );
 			}
@@ -282,7 +284,7 @@ class InboxHandler extends Handler {
 	 * Where to deliver to the actor: its shared inbox, or else its inbox.
 	 */
 	private function getInbox( string $actor ): ?string {
-		$document = $this->remoteKeys->fetchDocument( $actor );
+		$document = $this->documentFetcher->fetch( $actor );
 		$inbox = is_array( $document )
 			? ( $document['endpoints']['sharedInbox'] ?? $document['inbox'] ?? null )
 			: null;

@@ -2,7 +2,7 @@
 
 namespace MediaWiki\Extension\FediFeeds;
 
-use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
+use Femiwiki\ActivityPubKeys\DocumentFetcher;
 use MediaWiki\JobQueue\Job;
 use MediaWiki\JobQueue\JobSpecification;
 
@@ -21,7 +21,7 @@ class FetchActorJob extends Job {
 		array $params,
 		private readonly Reactions $reactions,
 		private readonly RemoteActors $remoteActors,
-		private readonly RemoteKeys $remoteKeys
+		private readonly DocumentFetcher $documentFetcher
 	) {
 		parent::__construct( self::TYPE, $params );
 		$this->removeDuplicates = true;
@@ -40,7 +40,7 @@ class FetchActorJob extends Job {
 		if ( !$this->reactions->isReactor( $actor ) || !$this->remoteActors->isStale( $actor ) ) {
 			return true;
 		}
-		$this->remoteActors->update( $actor, $this->remoteKeys->fetchDocument( $actor ) );
+		$this->remoteActors->update( $actor, $this->documentFetcher->fetch( $actor ) );
 		return true;
 	}
 }

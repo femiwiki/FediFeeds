@@ -97,14 +97,14 @@
 			"services": [
 				"FediFeeds.Reactions",
 				"FediFeeds.RemoteActors",
-				"FediFeeds.RemoteKeys"
+				"FediFeeds.DocumentFetcher"
 			],
 			"needsPage": false
 		},
 		"fedifeedsPurgeActor": {
 			"class": "MediaWiki\\Extension\\FediFeeds\\PurgeActorJob",
 			"services": [
-				"FediFeeds.SignedFetch",
+				"FediFeeds.DocumentFetcher",
 				"FediFeeds.Followers",
 				"FediFeeds.Quotes",
 				"FediFeeds.Reactions",
@@ -189,7 +189,8 @@
 			"services": [
 				"FediFeeds.Notes",
 				"FediFeeds.FeedLookup",
-				"FediFeeds.RemoteKeys",
+				"FediFeeds.Verifier",
+				"FediFeeds.DocumentFetcher",
 				"FediFeeds.Followers",
 				"FediFeeds.Quotes",
 				"JobQueueGroup",
@@ -204,7 +205,8 @@
 			"services": [
 				"FediFeeds.Notes",
 				"FediFeeds.FeedLookup",
-				"FediFeeds.RemoteKeys",
+				"FediFeeds.Verifier",
+				"FediFeeds.DocumentFetcher",
 				"FediFeeds.Followers",
 				"FediFeeds.Quotes",
 				"JobQueueGroup",

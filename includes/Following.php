@@ -2,9 +2,9 @@
 
 namespace MediaWiki\Extension\FediFeeds;
 
+use Femiwiki\ActivityPubKeys\DocumentFetcher;
 use Femiwiki\WebFinger\Account;
 use Femiwiki\WebFinger\Jrd;
-use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
 use MediaWiki\Http\HttpRequestFactory;
 use MediaWiki\JobQueue\JobFactory;
 use RuntimeException;
@@ -23,7 +23,7 @@ class Following {
 	/**
 	 * @param IConnectionProvider $dbProvider
 	 * @param HttpRequestFactory $httpRequestFactory
-	 * @param RemoteKeys $remoteKeys
+	 * @param DocumentFetcher $documentFetcher
 	 * @param Actors $actors
 	 * @param JobFactory $jobFactory
 	 * @param string[] $autoFollow Accounts each feed follows once it has an item, as user@host
@@ -32,7 +32,7 @@ class Following {
 	public function __construct(
 		private readonly IConnectionProvider $dbProvider,
 		private readonly HttpRequestFactory $httpRequestFactory,
-		private readonly RemoteKeys $remoteKeys,
+		private readonly DocumentFetcher $documentFetcher,
 		private readonly Actors $actors,
 		private readonly JobFactory $jobFactory,
 		public readonly array $autoFollow = [],
@@ -66,7 +66,7 @@ class Following {
 		if ( $url === null ) {
 			throw new RuntimeException( "WebFinger did not give an actor for $account" );
 		}
-		$document = $this->remoteKeys->fetchDocument( $url );
+		$document = $this->documentFetcher->fetch( $url );
 		$target = is_array( $document ) && is_string( $document['id'] ?? null ) ? $document['id'] : null;
 		$inbox = is_array( $document ) && is_string( $document['inbox'] ?? null ) ? $document['inbox'] : null;
 		if ( $target === null || $inbox === null ) {
