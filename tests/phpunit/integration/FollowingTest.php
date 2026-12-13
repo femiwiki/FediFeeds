@@ -2,6 +2,7 @@
 
 namespace MediaWiki\Extension\FediFeeds\Tests;
 
+use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
@@ -33,7 +34,8 @@ class FollowingTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
-	 * Answers requests in turn with the responses given.
+	 * Answers requests in turn with the responses given, whether MWHttpRequest or the Guzzle
+	 * client that fetches documents sends them.
 	 */
 	private function respond( Response ...$responses ): void {
 		$stack = HandlerStack::create( new MockHandler( $responses ) );
@@ -42,6 +44,9 @@ class FollowingTest extends MediaWikiIntegrationTestCase {
 		$factory->method( 'create' )->willReturnCallback(
 			static fn ( $url, $options, $caller ) => new GuzzleHttpRequest(
 				$url, [ 'handler' => $stack, 'connectTimeout' => 5 ] + $options, $caller )
+		);
+		$factory->method( 'createGuzzleClient' )->willReturnCallback(
+			static fn ( $config = [] ) => new Client( [ 'handler' => $stack ] + $config )
 		);
 		$this->setService( 'HttpRequestFactory', $factory );
 	}

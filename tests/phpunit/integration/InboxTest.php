@@ -2,6 +2,14 @@
 
 namespace MediaWiki\Extension\FediFeeds\Tests;
 
+use Femiwiki\ActivityPubKeys\DocumentFetcher;
+use Femiwiki\ActivityPubKeys\RemoteKeys;
+use Femiwiki\ActivityPubKeys\Verifier;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\HttpFactory;
+use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use MediaWiki\Extension\FediFeeds\DeliveryJob;
 use MediaWiki\Extension\FediFeeds\Feed;
@@ -16,17 +24,15 @@ use MediaWiki\Extension\FediFeeds\Rest\FeedInboxHandler;
 use MediaWiki\Extension\FediFeeds\Rest\FollowersHandler;
 use MediaWiki\Extension\FediFeeds\Rest\InboxHandler;
 use MediaWiki\Extension\FediFeeds\Rest\QuoteAuthorizationHandler;
-use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
-use MediaWiki\Extension\FediFeeds\Signatures\SignedFetch;
+use MediaWiki\Extension\FediFeeds\Signatures\WANCacheAdapter;
 use MediaWiki\Http\HttpRequestFactory;
-use MediaWiki\Http\MWHttpRequest;
 use MediaWiki\Rest\LocalizedHttpException;
 use MediaWiki\Rest\RequestData;
 use MediaWiki\Tests\Rest\Handler\HandlerTestTrait;
 use MediaWikiIntegrationTestCase;
 use MockHttpTrait;
+use Psr\Http\Client\ClientInterface;
 use RuntimeException;
-use StatusValue;
 use Wikimedia\ObjectCache\HashBagOStuff;
 use Wikimedia\ObjectCache\WANObjectCache;
 
@@ -55,8 +61,8 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 	public const SHARED_INBOX = 'https://remote.example/inbox';
 
 	/**
-	 * What the mock RemoteKeys returns: the signer, the target it was asked about, the actor
-	 * document fetched for the signature, and the one fetchDocument() gives
+	 * What the mock Verifier and DocumentFetcher return: the signer, the target it was asked
+	 * about, the actor document fetched for the signature, and the one fetch() gives
 	 *
 	 * @var array{target: ?string, signer: ?string, fetched: ?array, document: ?array}
 	 */
@@ -72,36 +78,48 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 		$this->keys = [ 'target' => null, 'signer' => self::REMOTE, 'fetched' => null, 'document' => null ];
 	}
 
-	private function newRemoteKeys(): RemoteKeys {
+	private function newDocumentFetcher(): DocumentFetcher {
 		return new class (
-			$this->createNoOpMock( SignedFetch::class ),
-			new WANObjectCache( [ 'cache' => new HashBagOStuff() ] ),
+			$this->createNoOpMock( ClientInterface::class ),
+			new HttpFactory(),
 			$this->keys
-		) extends RemoteKeys {
-			public function __construct( $http, $cache, private array &$keys ) {
-				parent::__construct( $http, $cache );
+		) extends DocumentFetcher {
+			public function __construct( $client, $requestFactory, private array &$keys ) {
+				parent::__construct( $client, $requestFactory );
 			}
 
-			public function verify(
-				string $method, string $target, array $headers, string $body, ?int $now = null
-			): ?string {
-				if ( $this->keys['signer'] === 'throw' ) {
-					throw new RuntimeException( 'verify() should not be called' );
-				}
-				$this->keys['target'] = $target;
-				return $this->keys['signer'];
-			}
-
-			public function getFetchedDocument( string $url ): mixed {
+			public function getFetched( string $url ): mixed {
 				return $this->keys['fetched'];
 			}
 
-			public function fetchDocument( string $url ): mixed {
+			public function fetch( string $url ): mixed {
 				return $this->keys['document'] ?? [
 					'id' => $url,
 					'inbox' => "$url/inbox",
 					'endpoints' => [ 'sharedInbox' => InboxTest::SHARED_INBOX ],
 				];
+			}
+		};
+	}
+
+	private function newVerifier(): Verifier {
+		$keys = new RemoteKeys(
+			$this->newDocumentFetcher(),
+			new WANCacheAdapter( new WANObjectCache( [ 'cache' => new HashBagOStuff() ] ) )
+		);
+		return new class ( $keys, $this->keys ) extends Verifier {
+			public function __construct( $keys, private array &$fake ) {
+				parent::__construct( $keys );
+			}
+
+			public function verify(
+				string $method, string $target, array $headers, string $body, ?int $now = null
+			): ?string {
+				if ( $this->fake['signer'] === 'throw' ) {
+					throw new RuntimeException( 'verify() should not be called' );
+				}
+				$this->fake['target'] = $target;
+				return $this->fake['signer'];
 			}
 		};
 	}
@@ -134,8 +152,8 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 		$class = $handle === null ? InboxHandler::class : FeedInboxHandler::class;
 		return $this->executeHandler(
 			new $class( $services->getService( 'FediFeeds.Notes' ), $services->getService( 'FediFeeds.FeedLookup' ),
-				$this->newRemoteKeys(), $this->getFollowers(), $this->getQuotes(), $services->getJobQueueGroup(),
-				$this->getReactions(), $this->getRemoteActors() ),
+				$this->newVerifier(), $this->newDocumentFetcher(), $this->getFollowers(), $this->getQuotes(),
+				$services->getJobQueueGroup(), $this->getReactions(), $this->getRemoteActors() ),
 			new RequestData( [
 				'method' => 'POST',
 				'uri' => new Uri( "https://fedi.example.org/rest.php/fedifeeds/actors/$path" ),
@@ -250,14 +268,12 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 	 */
 	private function setRemoteStatus( int $status, ?int &$fetches = 0 ): void {
 		$fetches = 0;
-		$request = $this->createMock( MWHttpRequest::class );
-		$request->method( 'execute' )->willReturn( StatusValue::newGood() );
-		$request->method( 'getStatus' )->willReturn( $status );
-		$http = $this->createMock( HttpRequestFactory::class );
-		$http->method( 'create' )->willReturnCallback( static function ( $url ) use ( $request, &$fetches ) {
+		$handler = static function () use ( $status, &$fetches ) {
 			$fetches++;
-			return $request;
-		} );
+			return Create::promiseFor( new Response( $status ) );
+		};
+		$http = $this->createMock( HttpRequestFactory::class );
+		$http->method( 'createGuzzleClient' )->willReturn( new Client( [ 'handler' => $handler ] ) );
 		$this->setService( 'HttpRequestFactory', $http );
 	}
 
@@ -499,12 +515,12 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 		$this->keys['signer'] = null;
 		$delete = [ 'type' => 'Delete', 'actor' => self::REMOTE, 'object' => self::REMOTE ];
 
-		$this->installMockHttp( $this->makeFakeHttpRequest( '{}', 200 ) );
+		$this->installMockHttp( new Client( [ 'handler' => new MockHandler( [ new Response( 200, [], '{}' ) ] ) ] ) );
 		$this->assertSame( 202, $this->post( $delete, null )->getStatusCode() );
 		$this->runPurgeJobs();
 		$this->assertSame( [ 'like' => 1, 'announce' => 0, 'quote' => 0 ], $this->countReactions( $pageId ) );
 
-		$this->installMockHttp( $this->makeFakeHttpRequest( '', 410 ) );
+		$this->installMockHttp( new Client( [ 'handler' => new MockHandler( [ new Response( 410 ) ] ) ] ) );
 		$this->post( $delete, null );
 		$this->runPurgeJobs();
 		$this->assertSame( [ 'like' => 0, 'announce' => 0, 'quote' => 0 ], $this->countReactions( $pageId ) );
@@ -551,7 +567,7 @@ class InboxTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame( 1, $this->countFetchJobs() );
 
 		$this->keys['document'] = self::newActorDocument();
-		$this->setService( 'FediFeeds.RemoteKeys', $this->newRemoteKeys() );
+		$this->setService( 'FediFeeds.DocumentFetcher', $this->newDocumentFetcher() );
 		$this->runJobs( [ 'minJobs' => 1 ], [ 'type' => FetchActorJob::TYPE ] );
 		$this->assertEquals( [ 'fa_handle' => 'a@remote.example', 'fa_name' => 'A',
 			'fa_url' => 'https://remote.example/@a' ], $this->getCachedActor() );

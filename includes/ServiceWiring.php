@@ -1,5 +1,9 @@
 <?php
 
+use Femiwiki\ActivityPubKeys\DocumentFetcher;
+use Femiwiki\ActivityPubKeys\RemoteKeys;
+use Femiwiki\ActivityPubKeys\Verifier;
+use GuzzleHttp\Psr7\HttpFactory;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\FediFeeds\Actors;
 use MediaWiki\Extension\FediFeeds\FeedLookup;
@@ -11,14 +15,29 @@ use MediaWiki\Extension\FediFeeds\Quotes;
 use MediaWiki\Extension\FediFeeds\Reactions;
 use MediaWiki\Extension\FediFeeds\RemoteActors;
 use MediaWiki\Extension\FediFeeds\Signatures\LocalKeyStore;
-use MediaWiki\Extension\FediFeeds\Signatures\RemoteKeys;
-use MediaWiki\Extension\FediFeeds\Signatures\SignedFetch;
+use MediaWiki\Extension\FediFeeds\Signatures\WANCacheAdapter;
 use MediaWiki\Extension\FediFeeds\Translations;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Registration\ExtensionRegistry;
+use Psr\Http\Message\RequestInterface;
 
 /** @phpcs-require-sorted-array */
 return [
+	'FediFeeds.DocumentFetcher' => static function ( MediaWikiServices $services ): DocumentFetcher {
+		$actors = new Actors( $services->getMainConfig(), $services->getTitleFormatter(),
+			RequestContext::getMain(), $services->getPageProps(), $services->getRepoGroup(),
+			$services->getLanguageNameUtils() );
+		$keyId = $actors->getInstanceKeyId();
+		$localKeyStore = $services->getService( 'FediFeeds.LocalKeyStore' );
+		// Signed as the instance actor, since a server in Mastodon's secure mode refuses unsigned
+		// fetches; the remote may fetch the instance actor to check it, which it serves unsigned
+		return new DocumentFetcher(
+			$services->getHttpRequestFactory()->createGuzzleClient( [ 'timeout' => 5 ] ),
+			new HttpFactory(),
+			static fn ( RequestInterface $request ): RequestInterface =>
+				$localKeyStore->getKey()->signRequest( $request, $keyId )
+		);
+	},
 	'FediFeeds.FeedLookup' => static function ( MediaWikiServices $services ): FeedLookup {
 		return new FeedLookup( $services->getPageStore(), $services->getLanguageNameUtils() );
 	},
@@ -29,7 +48,7 @@ return [
 		return new Following(
 			$services->getConnectionProvider(),
 			$services->getHttpRequestFactory(),
-			$services->getService( 'FediFeeds.RemoteKeys' ),
+			$services->getService( 'FediFeeds.DocumentFetcher' ),
 			$services->getService( 'FediFeeds.Notes' )->actors,
 			$services->getJobFactory(),
 			(array)$services->getMainConfig()->get( 'FediFeedsAutoFollow' ),
@@ -66,16 +85,15 @@ return [
 		return new RemoteActors( $services->getConnectionProvider() );
 	},
 	'FediFeeds.RemoteKeys' => static function ( MediaWikiServices $services ): RemoteKeys {
-		return new RemoteKeys( $services->getService( 'FediFeeds.SignedFetch' ), $services->getWANObjectCache() );
-	},
-	'FediFeeds.SignedFetch' => static function ( MediaWikiServices $services ): SignedFetch {
-		$actors = new Actors( $services->getMainConfig(), $services->getTitleFormatter(),
-			RequestContext::getMain(), $services->getPageProps(), $services->getRepoGroup(),
-			$services->getLanguageNameUtils() );
-		return new SignedFetch( $services->getHttpRequestFactory(), $services->getService( 'FediFeeds.LocalKeyStore' ),
-			$actors->getInstanceKeyId() );
+		return new RemoteKeys(
+			$services->getService( 'FediFeeds.DocumentFetcher' ),
+			new WANCacheAdapter( $services->getWANObjectCache() )
+		);
 	},
 	'FediFeeds.Translations' => static function ( MediaWikiServices $services ): Translations {
 		return new Translations( ExtensionRegistry::getInstance()->isLoaded( 'Translate' ) );
+	},
+	'FediFeeds.Verifier' => static function ( MediaWikiServices $services ): Verifier {
+		return new Verifier( $services->getService( 'FediFeeds.RemoteKeys' ) );
 	},
 ];

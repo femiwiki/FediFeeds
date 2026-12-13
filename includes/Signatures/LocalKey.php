@@ -3,6 +3,7 @@
 namespace MediaWiki\Extension\FediFeeds\Signatures;
 
 use Femiwiki\HttpSignatures\Cavage;
+use Psr\Http\Message\RequestInterface;
 
 /**
  * The wiki's own key pair, from its private key; LocalKeyStore keeps it
@@ -31,5 +32,12 @@ class LocalKey {
 	 */
 	public function sign( string $method, string $target, array $headers, string $keyId ): string {
 		return Cavage::sign( $method, $target, $headers, $keyId, $this->privateKeyPem );
+	}
+
+	/**
+	 * The request signed over (request-target), host, date and, on a POST, digest.
+	 */
+	public function signRequest( RequestInterface $request, string $keyId ): RequestInterface {
+		return Cavage::signRequest( $request, $keyId, $this->privateKeyPem );
 	}
 }
