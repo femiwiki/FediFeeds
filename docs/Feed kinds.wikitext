@@ -12,7 +12,7 @@
 
 <!--T:2-->
 === section ===
-The page sets its unit with <code><nowiki>{{FEDIFEEDSNAME:</nowiki>&lt;name&gt;|section-unit=&lt;n&gt;}}</code>: each heading with this many equals signs is one note. The default is 2, so each <code>== heading ==</code> is one note. A heading with more equals signs belongs to the note above it, and a heading with fewer is context for the notes below it.
+The page sets its unit with <code><nowiki>{{FEDIFEEDSNAME:</nowiki>&lt;name&gt;|section-unit=&lt;n&gt;}}</code>: each heading with this many equals signs is one note<ref>A <code>Note</code> is the ActivityPub object for a short post. Mastodon shows each one as a post.</ref>. The default is 2, so each <code>== heading ==</code> is one note. A heading with more equals signs belongs to the note above it, and a heading with fewer is context for the notes below it.
 
 <!--T:7-->
 An item is identified by the page id and its heading path: the texts of the headings above it and its own. The paths of the parent revision and the new revision are compared. Renaming the heading or any heading above it therefore removes one item and adds another.
@@ -89,6 +89,10 @@ These names are kept so that later kinds do not collide. None of them is planned
 <!--T:5-->
 == Never ==
 These would publish something private, or turn a feed into a way to follow a person around: watchlists, notifications, thanks, block and abuse filter logs, CheckUser, the account creation log, and a feed of every edit by one user.
+
+<!--T:14-->
+== Notes on terms ==
 </translate>
+<references />
 
 {{Prevnext}}

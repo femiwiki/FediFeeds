@@ -1,8 +1,8 @@
 <!--T:title @8a7c8b67-->
 계정
 
-<!--T:1 @50fdcd66-->
-피드는 저마다 하나의 액터입니다. 계정을 누가 선언하거나 설정하지 않습니다. 핸들이 곧 피드를 가리키고, 계정은 그 핸들이 따르는 대상이 있는 동안 존재합니다. 계정은 언제나 문서나 분류이고 사람이 아니므로 사칭할 대상도 없습니다.
+<!--T:1 @e5df9aeb-->
+피드는 저마다 하나의 액터<ref>액터(<code>actor</code>)는 액티비티펍에서 액티비티를 주고받는 계정입니다. 액티비티는 새 글, 팔로, 좋아요처럼 무슨 일이 있었는지 서버끼리 알리는 메시지입니다. 액터는 사람, 그룹, 봇일 수도 있고 여기서는 피드입니다. 다른 서버에는 팔로할 수 있는 계정으로 보입니다. 액티비티펍 스펙의 [<tvar name="u">https://www.w3.org/TR/activitypub/#actors</tvar> Actors]를 보세요.</ref>입니다. 계정을 누가 선언하거나 설정하지 않습니다. 핸들<ref>핸들은 연합우주에서 계정을 찾고 팔로할 때 쓰는 <code>사용자@호스트</code> 꼴의 주소입니다. 예: <code>user@mastodon.social</code>.</ref>이 곧 피드를 가리키고, 계정은 그 핸들이 따르는 대상이 있는 동안 존재합니다. 계정은 언제나 문서나 분류이고 사람이 아니므로 사칭할 대상도 없습니다.
 
 <!--T:2 @8c4f0c9c-->
 == 핸들 ==
@@ -19,16 +19,15 @@
 <!--T:5 @aa0049d3-->
 액터의 <code>name</code>에는 문서 제목을 넣습니다. 그래서 읽는 사람은 숫자 대신 <code>분류:개발 블로그</code>를 봅니다. 문서가 더 알아보기 쉬운 [[#Display name|표시 이름]]을 대신 정할 수도 있습니다.
 
-<!--T:6 @03254e40-->
+<!--T:6 @c39bc1d5-->
 === 이렇게 정한 까닭 ===
 * 마스토돈은 사용자 이름이 <code>[a-z0-9_]+([.-]+[a-z0-9_]+)*</code>에 맞지 않는 원격 계정을 받지 않습니다([<tvar name="1">https://github.com/mastodon/mastodon/blob/1d67e7de9669a65c5f5fe2ee395341b1bbf9ab4c/app/models/account.rb#L73-L76</tvar> account.rb]). 문서 제목에는 한글, 공백, 쌍점이 들어갈 수 있으니 제목을 핸들로 쓸 수 없습니다.
 * id는 문서를 옮겨도 그대로입니다. 제목을 쓰면 이름을 바꿀 때마다 팔로어를 잃습니다.
 * <code>_</code>는 어디서나 평범한 글자지만 <code>.</code>과 <code>-</code>는 구분자라서 소프트웨어마다 다르게 다룰 수 있습니다.
-* 종류를 앞에 두었기 때문에 <code>category</code>로 검색하면 분류 피드가 한데 모여 나옵니다.
 * 언어는 종류와 id 사이에 두므로 종류는 여전히 맨 앞에, id는 맨 끝에 옵니다. <code>zh-hans</code> 같은 코드는 <code>-</code>를 그대로 쓰는데, 마스토돈의 패턴은 다른 글자 사이의 <code>-</code>를 받아들입니다.
-* 핸들은 위키의 호스트를 쓰고, 액터는 모든 피드가 <code>fedi.example.org</code> 같은 호스트 한 곳을 함께 씁니다. 종류마다 호스트를 따로 두어도 되기는 하지만, 다른 서버는 호스트 하나하나를 별개의 인스턴스로 봅니다. 액터를 위키 호스트 밖에 두면 위키 쿠키가 그 요청에 실리지 않습니다.
+* 핸들은 위키의 호스트를 쓰고, 액터는 모든 피드가 <code>fedi.example.org</code> 같은 호스트 한 곳을 함께 씁니다. 종류마다 호스트를 따로 두어도 되기는 하지만, 다른 서버는 호스트 하나하나를 별개의 인스턴스<ref>인스턴스는 연합우주의 서버 하나를 말합니다. 예: <code>mastodon.social</code>.</ref>로 봅니다. 액터를 위키 호스트 밖에 두면 위키 쿠키가 그 요청에 실리지 않습니다.
 
-<!--T:7 @6488a58b-->
+<!--T:7 @8d823252-->
 == 액터 ==
 {| class="wikitable"
 ! 속성 !! 값
@@ -47,19 +46,19 @@
 |-
 | <code>icon</code> || <code>Image</code>. 문서가 그 종류에 정한 [[#Display name|아이콘]]의 래스터 섬네일이고, 없으면 모든 종류에 정한 아이콘의 섬네일입니다. 정한 아이콘이 없거나 그 파일이 없거나 섬네일을 만들 수 없으면, 터치 아이콘이나 로고처럼 위키를 나타내는 이미지를 모든 피드가 함께 씁니다. 이때는 마스토돈이 SVG 아바타를 보여 주지 않으므로 PNG 같은 래스터 이미지만 씁니다. 위키에 그런 이미지가 없으면 넣지 않습니다
 |-
-| <code>inbox</code>, <code>outbox</code>, <code>followers</code> || 액터 id 아래. 예: <code>&lt;actor id&gt;/inbox</code>
+| <code>inbox</code>, <code>outbox</code>, <code>followers</code><ref><code>inbox</code>는 다른 서버가 이 액터에게 액티비티를 배달하는 곳이고, <code>outbox</code>는 이 액터가 보낸 것의 목록, <code>followers</code>는 이 액터를 팔로하는 계정의 목록입니다. 액티비티펍 스펙의 [<tvar name="u">https://www.w3.org/TR/activitypub/#inbox</tvar> Inbox]와 그 뒤 절을 보세요.</ref> || 액터 id 아래. 예: <code>&lt;actor id&gt;/inbox</code>
 |-
 | <code>publicKey</code> || [[#Keys|키]] 참고
 |}
 브라우저로 액터 id를 열면 303으로 문서에 보냅니다. 마스토돈은 액터의 <code>url</code>이 id와 같은 호스트에 있을 때만 받아들이므로, 프로필 링크가 id 그대로이기 때문입니다. 요청의 <code>Accept</code>에 <code>text/html</code>이 있고 <code>application/activity+json</code>도 <code>application/ld+json</code>도 없으면 브라우저로 봅니다. <code>Accept</code>가 없거나 <code>*/*</code>뿐인 요청을 비롯한 나머지는 JSON을 받습니다. 두 답 모두 <code>Vary: Accept</code>를 붙입니다.
 
-<!--T:10 @6f85a672-->
+<!--T:10 @bbb6270a-->
 <span id="Display_name"></span>
 == 표시 이름 ==
 팔로하는 문서는 자기 위키텍스트에 매직 워드를 넣어 표시 이름을 정합니다.
 * <code><nowiki>{{FEDIFEEDSNAME:</nowiki>&lt;name&gt;}}</code>는 그 문서의 모든 피드에 적용됩니다.
 * <code><nowiki>{{FEDIFEEDSNAME:</nowiki>&lt;name&gt;|&lt;kind&gt;}}</code>는 그 종류에만 적용되고, 종류를 적지 않은 형식보다 우선합니다. 문단으로도 팔로하는 분류 문서는 이렇게 두 피드에 이름을 따로 붙일 수 있습니다.
-* n이 1에서 6 사이인 <code>section-unit=&lt;n&gt;</code>은 그 문서 <code>section</code> 피드의 [[<tvar name="2">Special:MyLanguage/Feed kinds#section</tvar>|단위]]를 정합니다. 등호가 이만큼인 제목 하나하나가 노트 하나입니다. 종류 앞에 써도 되고 뒤에 써도 됩니다.
+* n이 1에서 6 사이인 <code>section-unit=&lt;n&gt;</code>은 그 문서 <code>section</code> 피드의 [[<tvar name="2">Special:MyLanguage/Feed kinds#section</tvar>|단위]]를 정합니다. 등호가 이만큼인 제목 하나하나가 노트<ref>노트(<code>Note</code>)는 짧은 글을 나타내는 액티비티펍 객체입니다. 마스토돈에서는 게시물 하나로 보입니다.</ref> 하나입니다. 종류 앞에 써도 되고 뒤에 써도 됩니다.
 * <code>icon=&lt;file&gt;</code>은 액터의 <code>icon</code>을 그 파일의 너비 400픽셀 섬네일로 정합니다. 파일 이름공간은 붙여도 되고 빼도 됩니다. 예: <code><nowiki>{{FEDIFEEDSNAME:Dev blog|icon=File:Example.png}}</nowiki></code>. SVG 파일의 섬네일은 PNG이므로 SVG 파일도 쓸 수 있습니다. 이름과 같은 피드에 적용되고, 어느 자리에 써도 되며, 파일의 사용 목록에 그 문서가 나옵니다. 이름을 정하지 않는 호출은 아이콘도 정하지 않습니다.
 * <code>lang=&lt;code&gt;</code>는 그 이름을 그 언어의 피드에만 씁니다. 이름 뒤에 언어 이름을 붙이지 않고 그대로 씁니다. 예: <code><nowiki>{{FEDIFEEDSNAME:Dev blog|lang=en}}</nowiki></code>. 종류와 함께 쓸 수 있고, 종류를 붙인 것이 붙이지 않은 것보다 앞섭니다. 아이콘이나 단위는 정하지 않습니다.
 * 이름은 일반 텍스트이고 마크업은 버립니다. 이름이 비었거나 종류가 [[<tvar name="1">Special:MyLanguage/Feed kinds</tvar>|종류 목록]]에 없으면 아무것도 정하지 않습니다. 문서가 같은 것을 두 번 정하면 뒤의 것을 씁니다.
@@ -67,9 +66,9 @@
 <!--T:11 @9c509ef3-->
 표시 이름은 <code>name</code>만 바꿉니다. 핸들과 id, <code>summary</code>는 여전히 문서 id와 제목을 쓰므로, 이름을 바꿔도 팔로어가 그대로 남고 소개 문장은 계속 글이 어디서 오는지 알려 줍니다.
 
-<!--T:8 @3f6aac41-->
+<!--T:8 @5e33ccb6-->
 == 웹핑거 ==
-<code>/.well-known/webfinger?resource=acct:&lt;handle&gt;</code>는 위키 호스트와 액터 호스트 모두에서 액터를 가리키는 <code>self</code> 링크로 답합니다. 마스토돈은 액터를 가져온 뒤 액터 호스트의 웹핑거에 <code>preferredUsername@&lt;actor host&gt;</code>로 다시 묻고, 그 답의 <code>subject</code>는 위키 호스트의 핸들입니다. 그래서 양쪽 답이 같아야 합니다.
+<code>/.well-known/webfinger?resource=acct:&lt;handle&gt;</code>는 위키 호스트와 액터 호스트 모두에서 액터를 가리키는 <code>self</code> 링크로 답합니다. 마스토돈은 액터를 가져온 뒤 액터 호스트의 웹핑거<ref>웹핑거([<tvar name="u">https://www.rfc-editor.org/rfc/rfc7033</tvar> RFC 7033])는 서버가 핸들로 그 액터의 주소를 찾는 방법입니다.</ref>에 <code>preferredUsername@&lt;actor host&gt;</code>로 다시 묻고, 그 답의 <code>subject</code>는 위키 호스트의 핸들입니다. 그래서 양쪽 답이 같아야 합니다.
 
 <!--T:12 @d34b5ca9-->
 <span id="Instance actor"></span>
@@ -102,3 +101,6 @@ outbox와 팔로워는 없습니다. 웹핑거는 피드처럼 이 액터에도 
 <span id="Keys"></span>
 == 키 ==
 위키에는 키 쌍이 하나 있습니다. 액터마다 그 키를 자기 키 id인 <code>&lt;actor id&gt;#main-key</code>로 게시합니다.
+
+<!--T:13 @4489f8ab-->
+== 용어 설명 ==

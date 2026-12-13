@@ -2,7 +2,7 @@
 <translate>
 <!--T:1-->
 == Sent ==
-* <code>Create</code> with a <code>Note</code> when an item appears.
+* <code>Create</code><ref>ActivityPub servers tell each other things by sending activities: <code>Create</code> posts something new, <code>Update</code> changes it, <code>Delete</code> removes it, <code>Follow</code> follows an account, <code>Accept</code> and <code>Reject</code> answer a request, <code>Like</code> likes, <code>Announce</code> shares (boosts), and <code>Undo</code> takes back an earlier one. See [<tvar name="u">https://www.w3.org/TR/activitystreams-vocabulary/#activity-types</tvar> Activity Types].</ref> with a <code>Note</code><ref>A <code>Note</code> is the ActivityPub object for a short post. Mastodon shows each one as a post.</ref> when an item appears.
 * <code>Update</code> when an item that was sent as <code>Create</code> changes.
 * <code>Delete</code> when an item that was sent as <code>Create</code> goes away, for example when the page is deleted or the section removed.
 * Nothing for items that were never sent.
@@ -13,7 +13,7 @@
 The <code>Note</code> carries text as plain HTML and a link to the item, never wikitext. For <code>category</code> the text is the page's first paragraph. For <code>section</code> it is the section itself, because a heading is often just a time and says little.
 
 <!--T:3-->
-A feed with no followers sends nothing. Delivery goes to a server's <code>sharedInbox</code> when it has one, so a server with many followers gets one request.
+A feed with no followers sends nothing. Delivery goes to a server's <code>sharedInbox</code><ref>A <code>sharedInbox</code> is one inbox for a whole server, so that one delivery reaches all of its users who follow a feed.</ref> when it has one, so a server with many followers gets one request.
 
 <!--T:6-->
 == Notes ==
@@ -87,6 +87,10 @@ Requests are signed and verified as Mastodon does, with [<tvar name="1">https://
 
 <!--T:11-->
 The wiki's own key pair is generated the first time it is needed and stored in the database, so nobody has a secret to keep. The public key every actor publishes is derived from the stored private key.
+
+<!--T:21-->
+== Notes on terms ==
 </translate>
+<references />
 
 {{Prevnext}}

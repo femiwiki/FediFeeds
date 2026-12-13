@@ -20,6 +20,13 @@ local function sequence()
 	return pages
 end
 
+-- The front page, from MediaWiki:Mainpage ("Special:MyLanguage/index"). The sidebar does not
+-- list it, so it stands before the first entry.
+local function mainPage()
+	local content = mw.title.new('MediaWiki:Mainpage'):getContent() or ''
+	return mw.text.trim((content:gsub('^%s*Special:MyLanguage/', '')))
+end
+
 -- A translation such as "Runs/ko" stands where "Runs" does. Subpages are off in the main
 -- namespace, so match the prefix rather than asking the title for its root.
 local function position(pages, here)
@@ -27,6 +34,10 @@ local function position(pages, here)
 		if here == page or here:sub(1, #page + 1) == page .. '/' then
 			return i
 		end
+	end
+	local front = mainPage()
+	if front ~= '' and (here == front or here:sub(1, #front + 1) == front .. '/') then
+		return 0
 	end
 	return nil
 end
@@ -57,7 +68,8 @@ function p.label(frame)
 	return label(mw.text.trim(frame.args[1]), frame:preprocess('{{#translation:}}'))
 end
 
--- A previous link, a next link, or both; nothing on a page the sidebar does not name
+-- A previous link, a next link, or both; on the front page only the next link, and nothing
+-- on any other page the sidebar does not name
 function p.row(frame)
 	local pages = sequence()
 	local i = position(pages, mw.title.getCurrentTitle().text)

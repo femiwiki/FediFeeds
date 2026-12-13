@@ -1,7 +1,7 @@
 <languages />
 <translate>
 <!--T:1-->
-Every feed is its own actor. Nobody declares or configures an account: the handle names the feed, and the account exists as long as the thing it follows exists. Because an account is a page or a category and never a person, there is nothing to impersonate.
+Every feed is its own actor<ref>In ActivityPub, an <code>actor</code> is an account that sends and receives activities, the messages servers send each other to say that something happened, such as a new post, a follow or a like. It can be a person, a group, a bot or, here, a feed. Other servers show it as an account that can be followed. See [<tvar name="u">https://www.w3.org/TR/activitypub/#actors</tvar> Actors] in the ActivityPub spec.</ref>. Nobody declares or configures an account: the handle<ref>A handle is the <code>user@host</code> address by which people find and follow an account on the Fediverse, such as <code>user@mastodon.social</code>.</ref> names the feed, and the account exists as long as the thing it follows exists. Because an account is a page or a category and never a person, there is nothing to impersonate.
 
 <!--T:2-->
 == Handles ==
@@ -30,9 +30,8 @@ The title of the page is shown as the actor's <code>name</code>, so readers see 
 * Mastodon refuses a remote account whose username does not match <code>[a-z0-9_]+([.-]+[a-z0-9_]+)*</code> ([<tvar name="1">https://github.com/mastodon/mastodon/blob/1d67e7de9669a65c5f5fe2ee395341b1bbf9ab4c/app/models/account.rb#L73-L76</tvar> account.rb]). Page titles can hold Korean, spaces and colons, so a title cannot be a handle.
 * Ids survive a page move. A title would not, and followers would be lost on every rename.
 * <code>_</code> is an ordinary character everywhere, while <code>.</code> and <code>-</code> are separators that some software may treat differently.
-* The kind comes first so that searching for <code>category</code> lists the category feeds together.
 * The language sits between the kind and the id, so the kind still comes first and the handle still ends in the id. A code such as <code>zh-hans</code> keeps its <code>-</code>, which Mastodon's pattern allows between other characters.
-* All feeds share one actor host, such as <code>fedi.example.org</code>, while handles keep the wiki's own host. Separate hosts per kind would work, but other servers treat each host as a separate instance. Keeping actors off the wiki host means wiki cookies are never sent with their requests.
+* All feeds share one actor host, such as <code>fedi.example.org</code>, while handles keep the wiki's own host. Separate hosts per kind would work, but other servers treat each host as a separate instance<ref>An instance is one Fediverse server, such as <code>mastodon.social</code>.</ref>. Keeping actors off the wiki host means wiki cookies are never sent with their requests.
 
 <!--T:7-->
 == Actor ==
@@ -53,7 +52,7 @@ The title of the page is shown as the actor's <code>name</code>, so readers see 
 |-
 | <code>icon</code> || An <code>Image</code>: a raster thumbnail of the [[#Display name|icon]] the page set for the kind, or else for every kind. Without one, or when that file is missing or cannot be thumbnailed, an image of the wiki, the same for every feed, such as its touch icon or logo. Only a raster image such as PNG is used there, since Mastodon does not show SVG avatars. Left out when the wiki has none
 |-
-| <code>inbox</code>, <code>outbox</code>, <code>followers</code> || Under the actor id, such as <code>&lt;actor id&gt;/inbox</code>
+| <code>inbox</code>, <code>outbox</code>, <code>followers</code><ref>The <code>inbox</code> is where other servers deliver activities to the actor, the <code>outbox</code> lists what it has sent, and <code>followers</code> lists the accounts that follow it. See [<tvar name="u">https://www.w3.org/TR/activitypub/#inbox</tvar> Inbox] and the sections after it in the ActivityPub spec.</ref> || Under the actor id, such as <code>&lt;actor id&gt;/inbox</code>
 |-
 | <code>publicKey</code> || See [[#Keys|Keys]]
 |}
@@ -64,7 +63,7 @@ A browser that opens the actor id is sent to the page with a 303. Mastodon keeps
 The followed page sets a display name with a magic word in its own wikitext:
 * <code><nowiki>{{FEDIFEEDSNAME:</nowiki>&lt;name&gt;}}</code> applies to every feed of the page.
 * <code><nowiki>{{FEDIFEEDSNAME:</nowiki>&lt;name&gt;|&lt;kind&gt;}}</code> applies to that kind only, and wins over the form without a kind. A category page that is also followed for its sections can name the two feeds apart this way.
-* <code>section-unit=&lt;n&gt;</code>, where n is 1 to 6, sets the [[<tvar name="2">Special:MyLanguage/Feed kinds#section</tvar>|unit]] of the page's <code>section</code> feed: each heading with this many equals signs is one note. It can come before or after the kind.
+* <code>section-unit=&lt;n&gt;</code>, where n is 1 to 6, sets the [[<tvar name="2">Special:MyLanguage/Feed kinds#section</tvar>|unit]] of the page's <code>section</code> feed: each heading with this many equals signs is one note<ref>A <code>Note</code> is the ActivityPub object for a short post. Mastodon shows each one as a post.</ref>. It can come before or after the kind.
 * <code>icon=&lt;file&gt;</code> sets the actor's <code>icon</code> to a thumbnail of the file, 400 pixels wide, with or without the file namespace: <code><nowiki>{{FEDIFEEDSNAME:Dev blog|icon=File:Example.png}}</nowiki></code>. An SVG file works too, as its thumbnail is a PNG. It applies to the same feeds as the name, can come in any position, and is listed among the file's usage. A call that sets no name sets no icon either.
 * <code>lang=&lt;code&gt;</code> makes the name that of the feeds of that language only, used as it is instead of the name with the language added: <code><nowiki>{{FEDIFEEDSNAME:Dev blog|lang=en}}</nowiki></code>. It can be combined with a kind, which wins over the form without one, and sets no icon or unit.
 * The name is plain text: markup is dropped. An empty name, or a kind that is not in the [[<tvar name="1">Special:MyLanguage/Feed kinds</tvar>|list of kinds]], sets nothing. When the page sets the same one twice, the last wins.
@@ -74,7 +73,7 @@ The display name changes only <code>name</code>. The handle, the id and the <cod
 
 <!--T:8-->
 == WebFinger ==
-<code>/.well-known/webfinger?resource=acct:&lt;handle&gt;</code> answers with a <code>self</code> link to the actor, on both the wiki host and the actor host. Mastodon fetches the actor and then asks the actor host's WebFinger for <code>preferredUsername@&lt;actor host&gt;</code>, which answers with the handle on the wiki host as its <code>subject</code>, so both directions must agree.
+<code>/.well-known/webfinger?resource=acct:&lt;handle&gt;</code> answers with a <code>self</code> link to the actor, on both the wiki host and the actor host. Mastodon fetches the actor and then asks the actor host's WebFinger<ref>WebFinger ([<tvar name="u">https://www.rfc-editor.org/rfc/rfc7033</tvar> RFC 7033]) is how a server turns a handle into the address of its actor.</ref> for <code>preferredUsername@&lt;actor host&gt;</code>, which answers with the handle on the wiki host as its <code>subject</code>, so both directions must agree.
 
 <!--T:12-->
 == Instance actor ==
@@ -105,6 +104,10 @@ It has no outbox or followers. WebFinger answers for it as for a feed, with the 
 <!--T:9-->
 == Keys ==
 The wiki has one key pair. Each actor publishes it under its own key id, <code>&lt;actor id&gt;#main-key</code>.
+
+<!--T:13-->
+== Notes on terms ==
 </translate>
+<references />
 
 {{Prevnext}}
