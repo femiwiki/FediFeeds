@@ -33,12 +33,18 @@ class RemoteKeysTest extends MediaWikiUnitTestCase {
 		return [ $private, openssl_pkey_get_details( $key )['key'] ];
 	}
 
-	private static function newActor( string $publicKeyPem ): array {
+	private const KEY_DOCUMENT_ID = 'https://remote.example/keys/a';
+
+	private static function newActor( string $publicKeyPem, string $keyId = self::KEY_ID ): array {
 		return [
 			'id' => self::OWNER,
 			'type' => 'Person',
-			'publicKey' => [ 'id' => self::KEY_ID, 'owner' => self::OWNER, 'publicKeyPem' => $publicKeyPem ],
+			'publicKey' => [ 'id' => $keyId, 'owner' => self::OWNER, 'publicKeyPem' => $publicKeyPem ],
 		];
+	}
+
+	private static function newKeyDocument( string $publicKeyPem, string $owner = self::OWNER ): array {
+		return [ 'id' => self::KEY_DOCUMENT_ID, 'owner' => $owner, 'publicKeyPem' => $publicKeyPem ];
 	}
 
 	/**
@@ -53,6 +59,8 @@ class RemoteKeysTest extends MediaWikiUnitTestCase {
 			$documents,
 			$fetches
 		) extends RemoteKeys {
+			public int $refreshes = 0;
+
 			public function __construct( $http, $cache, private array $documents, private int &$fetches ) {
 				parent::__construct( $http, $cache );
 			}
@@ -60,16 +68,23 @@ class RemoteKeysTest extends MediaWikiUnitTestCase {
 			public function fetchDocument( string $url ): mixed {
 				return $this->documents[$this->fetches++] ?? null;
 			}
+
+			public function getKey( string $keyId, bool $fresh = false ): ?array {
+				$this->refreshes += $fresh ? 1 : 0;
+				return parent::getKey( $keyId, $fresh );
+			}
 		};
 	}
 
-	private static function newSignedPost( string $privateKeyPem, string $body ): array {
+	private static function newSignedPost(
+		string $privateKeyPem, string $body, string $keyId = self::KEY_ID
+	): array {
 		$headers = [
 			'host' => 'fedi.example.org',
 			'date' => gmdate( 'D, d M Y H:i:s \G\M\T', self::NOW ),
 			'digest' => Digest::of( $body ),
 		];
-		$headers['signature'] = Cavage::sign( 'POST', '/actors/inbox', $headers, self::KEY_ID, $privateKeyPem );
+		$headers['signature'] = Cavage::sign( 'POST', '/actors/inbox', $headers, $keyId, $privateKeyPem );
 		return $headers;
 	}
 
@@ -86,9 +101,100 @@ class RemoteKeysTest extends MediaWikiUnitTestCase {
 		[ $private, $public ] = self::newKeyPair();
 		$stale = self::newKeyPair()[1];
 		$keys = $this->newRemoteKeys( [ self::newActor( $stale ), self::newActor( $public ) ], $fetches );
+		// Cached by an earlier request
+		$keys->getKey( self::KEY_ID );
 		$headers = self::newSignedPost( $private, '{}' );
 		$this->assertSame( self::OWNER, $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
 		$this->assertSame( 2, $fetches );
+	}
+
+	public function testVerifyDoesNotRefetchAKeyJustFetched() {
+		[ $private ] = self::newKeyPair();
+		$other = self::newKeyPair()[1];
+		$keys = $this->newRemoteKeys( [ self::newActor( $other ), self::newActor( $other ) ], $fetches );
+		$headers = self::newSignedPost( $private, '{}' );
+		$this->assertNull( $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
+		$this->assertSame( 1, $fetches );
+		$this->assertSame( 0, $keys->refreshes );
+	}
+
+	public function testVerifyDoesNotRefetchAMissingKey() {
+		[ $private ] = self::newKeyPair();
+		$keys = $this->newRemoteKeys( [], $fetches );
+		$headers = self::newSignedPost( $private, '{}' );
+		$this->assertNull( $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
+		$this->assertNull( $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
+		$this->assertSame( 1, $fetches, 'a key that could not be fetched is not asked for again' );
+		$this->assertSame( 0, $keys->refreshes );
+	}
+
+	public function testVerifyRefetchesAKeyOnceAWhile() {
+		[ $private ] = self::newKeyPair();
+		$other = self::newKeyPair()[1];
+		$keys = $this->newRemoteKeys( array_fill( 0, 5, self::newActor( $other ) ) );
+		$keys->getKey( self::KEY_ID );
+		$headers = self::newSignedPost( $private, '{}' );
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->assertNull( $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
+		}
+		$this->assertSame( 1, $keys->refreshes );
+	}
+
+	public function testVerifyTakesAKeyDocumentThatTheOwnerLists() {
+		[ $private, $public ] = self::newKeyPair();
+		$keys = $this->newRemoteKeys(
+			[ self::newKeyDocument( $public ), self::newActor( $public, self::KEY_DOCUMENT_ID ) ], $fetches );
+		$headers = self::newSignedPost( $private, '{}', self::KEY_DOCUMENT_ID );
+		$this->assertSame( self::OWNER, $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
+		$this->assertSame( 2, $fetches, 'the key document and its owner' );
+	}
+
+	public static function provideUnconfirmedOwner(): iterable {
+		yield 'owner on another host' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public, 'https://other.example/users/a' ),
+			[ 'id' => 'https://other.example/users/a' ] + self::newActor( $public, self::KEY_DOCUMENT_ID ),
+		] ];
+		yield 'owner over http' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public, 'http://remote.example/users/a' ),
+			[ 'id' => 'http://remote.example/users/a' ] + self::newActor( $public, self::KEY_DOCUMENT_ID ),
+		] ];
+		yield 'owner without the key' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public ),
+			self::newActor( $public ),
+		] ];
+		yield 'owner with another key under that id' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public ),
+			self::newActor( $other, self::KEY_DOCUMENT_ID ),
+		] ];
+		yield 'owner document that is another actor' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public ),
+			[ 'id' => 'https://remote.example/users/b' ] + self::newActor( $public, self::KEY_DOCUMENT_ID ),
+		] ];
+		yield 'owner document that is the key document' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public ),
+			self::newKeyDocument( $public ),
+		] ];
+		yield 'owner not found' => [ static fn ( $public, $other ) => [
+			self::newKeyDocument( $public ),
+		] ];
+	}
+
+	/**
+	 * @dataProvider provideUnconfirmedOwner
+	 */
+	public function testVerifyRefusesAKeyDocumentWithAnUnconfirmedOwner( callable $documents ) {
+		[ $private, $public ] = self::newKeyPair();
+		$keys = $this->newRemoteKeys( $documents( $public, self::newKeyPair()[1] ) );
+		$headers = self::newSignedPost( $private, '{}', self::KEY_DOCUMENT_ID );
+		$this->assertNull( $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
+	}
+
+	public function testVerifyRefusesAnActorDocumentForAnotherActor() {
+		[ $private, $public ] = self::newKeyPair();
+		$actor = [ 'id' => 'https://remote.example/users/b' ] + self::newActor( $public );
+		$keys = $this->newRemoteKeys( [ $actor, $actor ] );
+		$headers = self::newSignedPost( $private, '{}' );
+		$this->assertNull( $keys->verify( 'POST', '/actors/inbox', $headers, '{}', self::NOW ) );
 	}
 
 	public function testVerifyRefuses() {
