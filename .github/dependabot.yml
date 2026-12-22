@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Covers the wikven actions the docs workflows pin.
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: monthly
+    reviewers:
+      - 'femiwiki/reviewer'
+    cooldown:
+      default-days: 7
